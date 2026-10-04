@@ -150,7 +150,7 @@
     box-shadow: 0 0 12px rgba(249, 115, 22, 0.4);
   }
 
-  .diff-btn.active-hardcore {
+  .diff-btn.active-hard {
     background: #450a0a;
     color: #f87171;
     border-color: #ef4444;
@@ -286,6 +286,77 @@
     background: linear-gradient(180deg, #a30000 0%, #660000 100%);
     box-shadow: 0 0 35px rgba(255, 0, 0, 0.9), inset 0 0 10px rgba(0,0,0,0.8);
     transform: scale(1.05);
+  }
+
+  .rules-confirm {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px dashed #443322;
+  }
+  .rules-confirm label {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-family: 'Special Elite', monospace;
+    font-size: 15px;
+    color: #d9cbb8;
+    user-select: none;
+    text-align: right;
+  }
+  .rules-confirm input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    background: #0f0d0b;
+    border: 2px solid var(--color-orange);
+    border-radius: 4px;
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .rules-confirm input[type="checkbox"]::after {
+    content: "✔";
+    font-size: 18px;
+    line-height: 1;
+    color: #111;
+    transform: scale(0);
+    transition: transform 0.15s ease-in-out;
+  }
+  .rules-confirm input[type="checkbox"]:checked {
+    background: var(--color-orange);
+    box-shadow: 0 0 10px rgba(var(--color-orange-rgb), 0.5);
+  }
+  .rules-confirm input[type="checkbox"]:checked::after {
+    transform: scale(1);
+  }
+  .rules-confirm input[type="checkbox"]:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .start-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    filter: grayscale(0.6);
+    box-shadow: none;
+    transform: none;
+  }
+  .start-btn:disabled:hover {
+    background: linear-gradient(180deg, #8b0000 0%, #4a0000 100%);
+    box-shadow: none;
+    transform: none;
+  }
+  .start-hint {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #a89880;
+    min-height: 18px;
   }
 
   .wheels-modal-overlay {
@@ -841,7 +912,7 @@
 <div class="difficulty-container">
   <button id="btnEasy" class="diff-btn" aria-pressed="false" onclick="setDifficulty('easy')">🟢 Einfach</button>
   <button id="btnNormal" class="diff-btn active-normal" aria-pressed="true" onclick="setDifficulty('normal')">🟠 Normal</button>
-  <button id="btnHardcore" class="diff-btn" aria-pressed="false" onclick="setDifficulty('hardcore')">🔴 Schwer</button>
+  <button id="btnHard" class="diff-btn" aria-pressed="false" onclick="setDifficulty('hard')">🔴 Schwer</button>
   <button id="btnUltra" class="diff-btn" aria-pressed="false" onclick="setDifficulty('ultra')">⚫ Ultra (MP ONLY!)</button>
 </div>
 
@@ -892,6 +963,12 @@
           </tr>
         </tbody>
       </table>
+      <div class="rules-confirm">
+        <label for="ackRules">
+          <span>Ich habe die Mission Regeln gelesen und akzeptiert</span>
+          <input type="checkbox" id="ackRules" autocomplete="off" onchange="updateStartButton()">
+        </label>
+      </div>
     </div>
   </details>
 
@@ -961,12 +1038,19 @@
           </tr>
         </tbody>
       </table>
+      <div class="rules-confirm">
+        <label for="ackSettings">
+          <span>Ich habe die Spiel-Einstellungen gelesen und eingestellt</span>
+          <input type="checkbox" id="ackSettings" autocomplete="off" onchange="updateStartButton()">
+        </label>
+      </div>
     </div>
   </details>
 
 </div>
 
-<button id="mainBtn" class="start-btn" onclick="startFullChallenge()">Einsatz Starten!</button>
+<button id="mainBtn" class="start-btn" onclick="startFullChallenge()" disabled>Einsatz Starten!</button>
+<div id="startHint" class="start-hint">Bestätige zuerst die Regeln und die Einstellungen.</div>
 
 <div id="wheelsModal" class="wheels-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalHeaderTitle">
   <div class="beta-banner">BETA</div>
@@ -1202,7 +1286,7 @@ let resultsStore = {
 const difficultyButtons = {
   easy: { el: () => document.getElementById("btnEasy"), activeClass: "active-easy" },
   normal: { el: () => document.getElementById("btnNormal"), activeClass: "active-normal" },
-  hardcore: { el: () => document.getElementById("btnHardcore"), activeClass: "active-hardcore" },
+  hard: { el: () => document.getElementById("btnHard"), activeClass: "active-hard" },
   ultra: { el: () => document.getElementById("btnUltra"), activeClass: "active-ultra" }
 };
 
@@ -1215,13 +1299,13 @@ function setDifficulty(diff) {
   });
 }
 
-const difficultyLabels = { easy: "Einfach", normal: "Normal", hardcore: "Schwer", ultra: "Ultra" };
+const difficultyLabels = { easy: "Einfach", normal: "Normal", hard: "Schwer", ultra: "Ultra" };
 
-const huntGracePeriodByDiff = { easy: "5s", normal: "3s", hardcore: "1s", ultra: "0s" };
-const evidenceCountByDiff = { easy: "3", normal: "2", hardcore: "2", ultra: "2" };
-const setupTimeByDiff = { easy: "120s", normal: "60s", hardcore: "0s", ultra: "0s" };
-const hidingSpotsByDiff = { easy: "Hoch", normal: "Mittel", hardcore: "Niedrig", ultra: "Keine" };
-const sanityMonitorByDiff = { easy: "An", normal: "An", hardcore: "Aus", ultra: "Aus" };
+const huntGracePeriodByDiff = { easy: "5s", normal: "3s", hard: "1s", ultra: "0s" };
+const evidenceCountByDiff = { easy: "3", normal: "2", hard: "2", ultra: "2" };
+const setupTimeByDiff = { easy: "120s", normal: "60s", hard: "0s", ultra: "0s" };
+const hidingSpotsByDiff = { easy: "Hoch", normal: "Mittel", hard: "Niedrig", ultra: "Keine" };
+const sanityMonitorByDiff = { easy: "An", normal: "An", hard: "Aus", ultra: "Aus" };
 
 const GAME_SETTINGS_ROWS = [
   { category: "Spieler", label: "Sanity-Start", value: () => resultsStore.sanityStart },
@@ -1303,7 +1387,7 @@ const difficultyConfigs = {
     breaker: ["AN", "AN", "AN", "AUS", "AUS", "AUS", "DEFEKT", "DEFEKT", "DEFEKT"],
     map: ["TD", "ER", "RC", "ND", "WS", "CW", "PH (R)", "GF", "BF"]
   },
-  hardcore: {
+  hard: {
     itemTier: ["T1", "T1", "T1", "T1", "T1", "T2", "T2", "T2", "T3"],
     crucifixTier: ["T1", "T1", "T1", "T1", "T1", "T2", "T2", "T2", "T3"],
     saltTier: ["T1", "T1", "T1", "T1", "T1", "T2", "T2", "T2", "T3"],
@@ -1479,7 +1563,15 @@ function spinIndependentWheel(type, items) {
 
 const stepsList = WHEEL_BOXES.map(box => ({ id: box.id, title: box.stepTitle }));
 
+function updateStartButton() {
+  const ok = document.getElementById("ackRules").checked && document.getElementById("ackSettings").checked;
+  document.getElementById("mainBtn").disabled = !ok;
+  document.getElementById("startHint").style.visibility = ok ? "hidden" : "visible";
+}
+updateStartButton();
+
 async function startFullChallenge() {
+  if (!(document.getElementById("ackRules").checked && document.getElementById("ackSettings").checked)) return;
   document.getElementById("wheelsModal").style.display = "flex";
   resetPools();
   currentItemsPicked = [];
@@ -1731,7 +1823,7 @@ function showFinalReportModal() {
   const modalText = document.getElementById("modalText");
 
   modalText.innerHTML = `
-    • <b>Modus:</b> <span style="text-transform:uppercase; color:#00ffcc">${currentDifficulty}</span><br>
+    • <b>Modus:</b> <span style="text-transform:uppercase; color:#00ffcc">${difficultyLabels[currentDifficulty]}</span><br>
     • <b>Beweis-Items:</b> <span>${resultsStore.item1}, ${resultsStore.item2}, ${resultsStore.item3}</span><br>
     • <b>Kruzifix:</b> <span>${resultsStore.crucifix}</span><br>
     • <b>Räucherwerk:</b> <span>${resultsStore.smudge}</span><br>
@@ -1780,7 +1872,7 @@ function loadHtml2Canvas(callback) {
 function buildExportCardContent() {
   const exportContent = document.getElementById("exportCardContent");
   exportContent.innerHTML = `
-    <div style="margin-bottom: 14px;"><b>• Modus:</b> <span style="text-transform:uppercase; color:#00ffcc">${currentDifficulty}</span></div>
+    <div style="margin-bottom: 14px;"><b>• Modus:</b> <span style="text-transform:uppercase; color:#00ffcc">${difficultyLabels[currentDifficulty]}</span></div>
     <div style="margin-bottom: 14px;"><b>• Beweis-Items:</b> <span style="color:var(--color-orange);">${resultsStore.item1}, ${resultsStore.item2}, ${resultsStore.item3}</span></div>
     <div style="margin-bottom: 14px;"><b>• Kruzifix:</b> <span style="color:var(--color-orange);">${resultsStore.crucifix}</span></div>
     <div style="margin-bottom: 14px;"><b>• Räucherwerk:</b> <span style="color:var(--color-orange);">${resultsStore.smudge}</span></div>
